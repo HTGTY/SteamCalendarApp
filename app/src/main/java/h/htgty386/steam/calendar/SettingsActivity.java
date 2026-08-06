@@ -2,18 +2,21 @@ package h.htgty386.steam.calendar;
 
 import android.app.AlertDialog;
 import android.os.Bundle;
+import android.text.Html;
+import android.text.method.LinkMovementMethod;
+import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 /** 设置页：卡片式设置项，点击有按压缩放动画 */
 public class SettingsActivity extends AppCompatActivity {
-
     /** 当前版本号（与 build.gradle versionName 一致） */
-    private static final String VERSION = "1.0";
+    private static final String VERSION = "1.3";
 
     private UpdateChecker updateChecker;
 
@@ -49,17 +52,25 @@ public class SettingsActivity extends AppCompatActivity {
         updateChecker.check();
     }
 
-    /** 关于：作者、邮箱、免责声明 */
+    /** 关于：作者、邮箱、免责声明、GitHub开源地址 */
     private void showAboutDialog() {
-        String msg = "作者：HTGT386（黄桃罐头吖386）\n"
-                + "邮箱（QQ）：3975320058@qq.com\n\n"
-                + "—— 免责声明 ——\n"
-                + "本应用为个人兴趣爱好开发，与 Valve / Steam 官方无任何关联。\n"
-                + "应用内活动日期部分为往年规律推算的「预计」时间，实际以 Steam 官方公告为准，仅供参考，不构成任何承诺。\n"
-                + "请勿将本应用数据用于商业用途。";
+        TextView tv = new TextView(this);
+        String html = "作者：HTGT386（黄桃罐头吖386）<br>"
+                + "邮箱（QQ）：3975320058@qq.com<br><br>"
+                + "—— 免责声明 ——<br>"
+                + "本应用为个人兴趣爱好开发，与 Valve / Steam 官方无任何关联。<br>"
+                + "应用内活动日期部分为往年规律推算的「预计」时间，实际以 Steam 官方公告为准，仅供参考，不构成任何承诺。<br>"
+                + "请勿将本应用数据用于商业用途。<br><br>"
+                + "GitHub开源地址: <a href=\"https://github.com/HTGTY/SteamCalendarApp/\">https://github.com/HTGTY/SteamCalendarApp/</a>";
+        tv.setText(Html.fromHtml(html));
+        tv.setMovementMethod(LinkMovementMethod.getInstance());
+        int pad = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 20, getResources().getDisplayMetrics());
+        tv.setPadding(pad, pad, pad, pad);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         new AlertDialog.Builder(this, R.style.Theme_SteamAlertDialog)
                 .setTitle("关于")
-                .setMessage(msg)
+                .setView(tv)
                 .setPositiveButton("知道了", null)
                 .show();
     }
