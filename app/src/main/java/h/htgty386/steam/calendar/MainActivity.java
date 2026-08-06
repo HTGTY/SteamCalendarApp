@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
@@ -334,30 +335,10 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-    /** 右上角设置：目前一个选项「关于」 */
+    /** 右上角设置：跳转到设置页 */
     private void showSettingsMenu() {
-        new AlertDialog.Builder(this, R.style.Theme_SteamAlertDialog)
-                .setTitle("设置")
-                .setItems(new String[]{"关于"}, new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int which) {
-                        showAboutDialog();
-                    }
-                })
-                .show();
+        startActivity(new Intent(this, SettingsActivity.class));
     }
 
-    /** 关于：作者、邮箱、免责声明 */
-    private void showAboutDialog() {
-        String msg = "作者：HTGT386（黄桃罐头吖386）\n"
-                + "邮箱（QQ）：3975320058@qq.com\n\n"
-                + "—— 免责声明 ——\n"
-                + "本应用为个人兴趣爱好开发，与 Valve / Steam 官方无任何关联。\n"
-                + "应用内活动日期部分为往年规律推算的「预计」时间，实际以 Steam 官方公告为准，仅供参考，不构成任何承诺。\n"
-                + "请勿将本应用数据用于商业用途。";
-        new AlertDialog.Builder(this, R.style.Theme_SteamAlertDialog)
-                .setTitle("关于")
-                .setMessage(msg)
-                .setPositiveButton("知道了", null)
-                .show();
-    }
+
 }

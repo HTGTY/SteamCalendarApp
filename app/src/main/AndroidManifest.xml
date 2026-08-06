@@ -27,6 +27,7 @@
             </intent-filter>
         </activity>
         <receiver android:name="l.NotificationReceiver" android:exported="false" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
     </application>
 
 </manifest>

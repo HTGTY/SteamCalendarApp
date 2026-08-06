@@ -1,5 +1,7 @@
 package l;
 
+import android.view.MotionEvent;
+
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -175,10 +177,29 @@ public class EventCardAdapter extends BaseAdapter {
         arrow.setLayoutParams(arrowLp);
         card.addView(arrow);
 
+        bindPressAnimation(card);
         return card;
     }
 
     private int dp(int v) {
         return Math.round(v * ctx.getResources().getDisplayMetrics().density);
+    }
+
+    /** 卡片按压缩放动画（按下缩小，抬起/取消恢复） */
+    private void bindPressAnimation(final View v) {
+        v.setOnTouchListener(new View.OnTouchListener() {
+            @Override public boolean onTouch(View view, MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90).start();
+                        break;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        view.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                        break;
+                }
+                return false;
+            }
+        });
     }
 }
