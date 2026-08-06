@@ -11,6 +11,11 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.CalendarContract;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.TranslateAnimation;
+import android.view.animation.Animation;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.GridView;
@@ -44,6 +49,7 @@ public class MainActivity extends AppCompatActivity {
     private GridView grid;
     private ListView listEvents;
     private CalendarAdapter adapter;
+    private GestureDetector gestureDetector;
 
     private int year, month;
     private SteamEvent pendingEvent; // 等待授权后写入日程的活动
@@ -63,6 +69,29 @@ public class MainActivity extends AppCompatActivity {
 
         adapter = new CalendarAdapter(this);
         grid.setAdapter(adapter);
+        // 左右滑动切换月份：左滑→下一月，右滑→上一月
+        gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
+                if (e1 == null || e2 == null) return false;
+                float dx = e2.getX() - e1.getX();
+                float dy = e2.getY() - e1.getY();
+                // 水平滑动占主导且位移足够大才翻月，避免干扰日历垂直滚动
+                if (Math.abs(dx) > Math.abs(dy) * 1.5f && Math.abs(dx) > 100) {
+                    if (dx < 0) changeMonth(1);   // 左滑 → 下一月
+                    else changeMonth(-1);         // 右滑 → 上一月
+                    return true;
+                }
+                return false;
+            }
+        });
+        grid.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                return gestureDetector.onTouchEvent(event);
+            }
+        });
+
 
         findViewById(R.id.btn_prev).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { changeMonth(-1); }
@@ -98,16 +127,45 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** 翻月 */
-    private void changeMonth(int delta) {
-        month += delta;
-        if (month < 1) {
-            month = 12;
-            year--;
-        } else if (month > 12) {
-            month = 1;
-            year++;
-        }
-        refresh();
+    private boolean mAnimating = false;
+
+    /** 翻月（带左右滑出/滑入动画） */
+    private void changeMonth(final int delta) {
+        if (mAnimating) return;
+        final int dir = delta > 0 ? 1 : -1;
+        final int width = grid.getWidth() > 0 ? grid.getWidth() : 1080;
+        mAnimating = true;
+        Animation out = new TranslateAnimation(0, -dir * width, 0, 0);
+        out.setDuration(150);
+        out.setInterpolator(new DecelerateInterpolator());
+        out.setAnimationListener(new Animation.AnimationListener() {
+            @Override public void onAnimationStart(Animation a) { }
+            @Override public void onAnimationRepeat(Animation a) { }
+            @Override public void onAnimationEnd(Animation a) {
+                month += delta;
+                if (month < 1) {
+                    month = 12;
+                    year--;
+                } else if (month > 12) {
+                    month = 1;
+                    year++;
+                }
+                refresh();
+                grid.clearAnimation();
+                Animation in = new TranslateAnimation(dir * width, 0, 0, 0);
+                in.setDuration(150);
+                in.setInterpolator(new DecelerateInterpolator());
+                in.setAnimationListener(new Animation.AnimationListener() {
+                    @Override public void onAnimationStart(Animation a) { }
+                    @Override public void onAnimationRepeat(Animation a) { }
+                    @Override public void onAnimationEnd(Animation a) {
+                        mAnimating = false;
+                    }
+                });
+                grid.startAnimation(in);
+            }
+        });
+        grid.startAnimation(out);
     }
 
     /** 回到今天 */
