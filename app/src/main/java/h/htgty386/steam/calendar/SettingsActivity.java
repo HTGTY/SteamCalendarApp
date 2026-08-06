@@ -13,7 +13,9 @@ import androidx.appcompat.app.AppCompatActivity;
 public class SettingsActivity extends AppCompatActivity {
 
     /** 当前版本号（与 build.gradle versionName 一致） */
-    private static final String VERSION = "V1.0";
+    private static final String VERSION = "1.0";
+
+    private UpdateChecker updateChecker;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -25,7 +27,7 @@ public class SettingsActivity extends AppCompatActivity {
             @Override public void onClick(View v) { finish(); }
         });
 
-        // 检测更新卡片（空壳：仅提示已是最新）
+        // 检测更新卡片
         LinearLayout cardUpdate = findViewById(R.id.card_update);
         bindPressAnimation(cardUpdate);
         cardUpdate.setOnClickListener(new View.OnClickListener() {
@@ -40,9 +42,11 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
-    /** 检测更新（空壳实现） */
+    /** 检测更新（调用 GitHub Releases API） */
     private void checkUpdate() {
-        Toast.makeText(this, "当前已是最新版本 " + VERSION, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "正在检查更新...", Toast.LENGTH_SHORT).show();
+        updateChecker = new UpdateChecker(this, VERSION);
+        updateChecker.check();
     }
 
     /** 关于：作者、邮箱、免责声明 */
@@ -58,6 +62,14 @@ public class SettingsActivity extends AppCompatActivity {
                 .setMessage(msg)
                 .setPositiveButton("知道了", null)
                 .show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (updateChecker != null) {
+            updateChecker.cleanup();
+        }
     }
 
     /** 卡片按压缩放动画（按下缩小，抬起/取消恢复） */
