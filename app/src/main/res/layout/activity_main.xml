@@ -152,7 +152,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:divider="@android:color/transparent"
-        android:dividerHeight="0dp"
+        android:dividerHeight="8dp"
         android:listSelector="@android:color/transparent"
         android:paddingLeft="8dp"
         android:paddingRight="8dp"

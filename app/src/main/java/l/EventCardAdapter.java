@@ -56,10 +56,6 @@ public class EventCardAdapter extends BaseAdapter {
             card.setGravity(Gravity.CENTER_VERTICAL);
         }
         card.setPadding(dp(12), dp(12), dp(12), dp(12));
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardLp.bottomMargin = dp(8);
-        card.setLayoutParams(cardLp);
 
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF2A475E);
