@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 应用主题：AppCompat 深色（模板默认 MaterialComponents 依赖不可靠，故改用 AppCompat，保证可编译） -->
+    <style name="Theme.MyApplication" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/steam_blue</item>
+        <item name="colorPrimaryDark">@color/steam_bg</item>
+        <item name="colorAccent">@color/steam_blue</item>
+        <item name="android:windowBackground">@color/steam_bg</item>
+        <item name="android:statusBarColor" tools:targetApi="l">@color/steam_bg</item>
+        <item name="android:navigationBarColor" tools:targetApi="l">@color/steam_bg</item>
+    </style>
+
+    <!-- 星期标题样式 -->
+    <style name="WeekDay">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/steam_text_secondary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+    <!-- Steam 深色 AlertDialog 主题 -->
+    <style name="Theme.SteamAlertDialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_bg_steam</item>
+        <item name="android:textColor">@color/steam_text_primary</item>
+        <item name="android:textColorPrimary">@color/steam_text_primary</item>
+        <item name="android:textColorSecondary">@color/steam_text_secondary</item>
+        <item name="colorAccent">@color/steam_blue</item>
+    </style>
+</resources>
