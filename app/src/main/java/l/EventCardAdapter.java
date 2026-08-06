@@ -45,6 +45,7 @@ public class EventCardAdapter extends BaseAdapter {
     @Override
     public View getView(final int position, View convertView, ViewGroup parent) {
         final SteamEvent e = events.get(position);
+        final boolean ended = e.isEnded();
 
         LinearLayout card;
         if (convertView instanceof LinearLayout) {
@@ -61,6 +62,7 @@ public class EventCardAdapter extends BaseAdapter {
         bg.setColor(0xFF2A475E);
         bg.setCornerRadius(dp(10));
         card.setBackground(bg);
+        card.setAlpha(ended ? 0.22f : 1f);
         card.setClickable(true);
         // 单击：弹详情对话框（跳转日历 / 预定提醒）
         card.setOnClickListener(new View.OnClickListener() {
@@ -102,7 +104,7 @@ public class EventCardAdapter extends BaseAdapter {
 
         TextView name = new TextView(ctx);
         name.setText(e.name);
-        name.setTextColor(e.isEnded() ? 0xFF7B8B99 : 0xFFFFFFFF);
+        name.setTextColor(0xFFFFFFFF);
         name.setTextSize(16);
         name.setTypeface(null, Typeface.BOLD);
         titleRow.addView(name);
@@ -139,7 +141,7 @@ public class EventCardAdapter extends BaseAdapter {
         // 倒计时
         TextView countdown = new TextView(ctx);
         countdown.setText(e.countdownText());
-        countdown.setTextColor(e.isEnded() ? 0xFF7B8B99 : 0xFFFFCC4D);
+        countdown.setTextColor(0xFFFFCC4D);
         countdown.setTextSize(13);
         countdown.setTypeface(null, Typeface.BOLD);
         textBox.addView(countdown);
@@ -176,6 +178,8 @@ public class EventCardAdapter extends BaseAdapter {
         bindPressAnimation(card);
         return card;
     }
+
+
 
     private int dp(int v) {
         return Math.round(v * ctx.getResources().getDisplayMetrics().density);

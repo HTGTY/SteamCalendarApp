@@ -12,7 +12,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.CalendarContract;
-import android.view.GestureDetector;
+import android.view.VelocityTracker;
+import android.view.ViewConfiguration;
 import android.view.MotionEvent;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.TranslateAnimation;
@@ -50,7 +51,12 @@ public class MainActivity extends AppCompatActivity {
     private GridView grid;
     private ListView listEvents;
     private CalendarAdapter adapter;
-    private GestureDetector gestureDetector;
+    private float downX, downY;
+    private boolean draggingCalendar;
+    private float mDownX;          // 手指按下 X（跟手起点）
+    private float mLastDragX;      // 最近一次 MOVE 的 X
+    private float mDragOffset;     // 拖拽累计位移（0.6 阻尼）
+    private VelocityTracker velocityTracker;
 
     private int year, month;
     private SteamEvent pendingEvent; // 等待授权后写入日程的活动
@@ -70,26 +76,78 @@ public class MainActivity extends AppCompatActivity {
 
         adapter = new CalendarAdapter(this);
         grid.setAdapter(adapter);
-        // 左右滑动切换月份：左滑→下一月，右滑→上一月
-        gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
-            @Override
-            public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
-                if (e1 == null || e2 == null) return false;
-                float dx = e2.getX() - e1.getX();
-                float dy = e2.getY() - e1.getY();
-                // 水平滑动占主导且位移足够大才翻月，避免干扰日历垂直滚动
-                if (Math.abs(dx) > Math.abs(dy) * 1.5f && Math.abs(dx) > 100) {
-                    if (dx < 0) changeMonth(1);   // 左滑 → 下一月
-                    else changeMonth(-1);         // 右滑 → 上一月
-                    return true;
-                }
-                return false;
-            }
-        });
+        // 日历手势：手指拖动跟手，松手后按手势速度滑出/滑入翻月
         grid.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent event) {
-                return gestureDetector.onTouchEvent(event);
+                if (mAnimating) return false;
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downX = event.getX();
+                        downY = event.getY();
+                        draggingCalendar = false;
+            mDownX = downX;
+            mLastDragX = mDownX;
+            mDragOffset = 0f;
+                        if (velocityTracker == null) velocityTracker = VelocityTracker.obtain();
+                        else velocityTracker.clear();
+                        velocityTracker.addMovement(event);
+                        return false; // 先交给 GridView（点击 / 纵向滚动）
+                    case MotionEvent.ACTION_MOVE:
+                        if (velocityTracker == null) return false;
+                        velocityTracker.addMovement(event);
+                        velocityTracker.computeCurrentVelocity(1000);
+                        float dx = event.getX() - downX;
+                        float dy = event.getY() - downY;
+                        if (!draggingCalendar) {
+                            int slop = ViewConfiguration.get(MainActivity.this).getScaledTouchSlop();
+                            if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.2f) {
+                                draggingCalendar = true;
+                                grid.setPressed(false);
+                                if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
+                            }
+                        }
+                        if (draggingCalendar) {
+                // 跟手拖动：0.6 阻尼累计位移，日历实时跟随手指
+                float step = event.getX() - mLastDragX;
+                mLastDragX = event.getX();
+                mDragOffset += step * 0.6f;
+                grid.setTranslationX(mDragOffset);
+                return true;
+            }
+                        return false;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        if (!draggingCalendar) {
+                            if (velocityTracker != null) { velocityTracker.recycle(); velocityTracker = null; }
+                            return false;
+                        }
+                        float fx = mDragOffset;
+                        float vel = 0;
+                        if (velocityTracker != null) {
+                            velocityTracker.addMovement(event);
+                            velocityTracker.computeCurrentVelocity(1000);
+                            vel = velocityTracker.getXVelocity();
+                            velocityTracker.recycle();
+                            velocityTracker = null;
+                        }
+                        int w = grid.getWidth() > 0 ? grid.getWidth() : 1080;
+                        boolean flip = Math.abs(fx) > w * 0.30f || Math.abs(vel) > 800;
+                        if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) flip = false;
+                        if (flip && Math.abs(fx) > 20) {
+                            swipeFlip(fx < 0 ? 1 : -1, vel);
+                        } else {
+                            mAnimating = true;
+            grid.animate().translationX(0).setDuration(150)
+                .setInterpolator(new DecelerateInterpolator())
+                .withEndAction(new Runnable() {
+                    @Override public void run() { mAnimating = false; }
+                }).start();
+                        }
+                        draggingCalendar = false;
+                        return true;
+                }
+                return false;
             }
         });
 
@@ -130,43 +188,39 @@ public class MainActivity extends AppCompatActivity {
     /** 翻月 */
     private boolean mAnimating = false;
 
-    /** 翻月（带左右滑出/滑入动画） */
+    /** 翻月（带左右滑出/滑入动画）：按钮点击走默认动画 */
     private void changeMonth(final int delta) {
         if (mAnimating) return;
+        swipeFlip(delta, 0);
+    }
+
+    /** 手势/按钮翻月：按手势速度决定动画时长，旧月滑出后新月滑入 */
+    private void swipeFlip(final int delta, float velocityX) {
         final int dir = delta > 0 ? 1 : -1;
         final int width = grid.getWidth() > 0 ? grid.getWidth() : 1080;
         mAnimating = true;
-        Animation out = new TranslateAnimation(0, -dir * width, 0, 0);
-        out.setDuration(150);
-        out.setInterpolator(new DecelerateInterpolator());
-        out.setAnimationListener(new Animation.AnimationListener() {
-            @Override public void onAnimationStart(Animation a) { }
-            @Override public void onAnimationRepeat(Animation a) { }
-            @Override public void onAnimationEnd(Animation a) {
-                month += delta;
-                if (month < 1) {
-                    month = 12;
-                    year--;
-                } else if (month > 12) {
-                    month = 1;
-                    year++;
-                }
-                refresh();
-                grid.clearAnimation();
-                Animation in = new TranslateAnimation(dir * width, 0, 0, 0);
-                in.setDuration(150);
-                in.setInterpolator(new DecelerateInterpolator());
-                in.setAnimationListener(new Animation.AnimationListener() {
-                    @Override public void onAnimationStart(Animation a) { }
-                    @Override public void onAnimationRepeat(Animation a) { }
-                    @Override public void onAnimationEnd(Animation a) {
-                        mAnimating = false;
+        long dur; float v = Math.abs(velocityX);
+        if (v >= 800) { dur = 100; } else if (v <= 120) { dur = 450; } else { dur = (long) (450 - (v - 120) * (350.0 / 680)); }
+        grid.animate().translationX(-dir * width)
+                .setDuration(dur)
+                .setInterpolator(new DecelerateInterpolator())
+                .withEndAction(new Runnable() {
+                    @Override public void run() {
+                        month += delta;
+                        if (month < 1) { month = 12; year--; }
+                        else if (month > 12) { month = 1; year++; }
+                        refresh();
+                        grid.setTranslationX(dir * width);
+                        grid.animate().translationX(0)
+                                .setDuration(dur)
+                                .setInterpolator(new DecelerateInterpolator())
+                                .withEndAction(new Runnable() {
+                                    @Override public void run() { mAnimating = false; }
+                                })
+                                .start();
                     }
-                });
-                grid.startAnimation(in);
-            }
-        });
-        grid.startAnimation(out);
+                })
+                .start();
     }
 
     /** 回到今天 */
